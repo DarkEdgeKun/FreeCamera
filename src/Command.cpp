@@ -1,4 +1,5 @@
 #include "Entry.h"
+#include "ll/api/i18n/I18n.h"
 #include "Global.h"
 #include "gmlib/mc/world/actor/Actor.h"
 #include "ll/api/command/CommandHandle.h"
@@ -8,8 +9,9 @@
 #include "mc/world/actor/player/Player.h"
 
 void RegisterCommand() {
+    auto& i18n = FreeCamera::Entry::getInstance().getI18n();
     auto& cmd = ll::command::CommandRegistrar::getInstance()
-                    .getOrCreateCommand("freecamera", "freecamera.command.desc"_tr(), CommandPermissionLevel::Any);
+                    .getOrCreateCommand("freecamera", i18n.tr("freecamera.command.desc"), CommandPermissionLevel::Any);
     ll::service::getCommandRegistry()->registerAlias("freecamera", "fc");
     cmd.overload().execute([&](CommandOrigin const& origin, CommandOutput& output) {
         auto entity = (gmlib::GMActor*)origin.getEntity();
@@ -18,12 +20,12 @@ void RegisterCommand() {
             auto guid = pl->getNetworkIdentifier().mGuid.g;
             if (!FreeCamList.count(guid)) {
                 FreeCamera::EnableFreeCamera(pl);
-                return output.success("freecamera.command.enabled"_tr());
+                return output.success(i18n.tr("freecamera.command.enabled"));
             } else {
                 FreeCamera::DisableFreeCamera(pl);
-                return output.success("freecamera.command.disabled"_tr());
+                return output.success(i18n.tr("freecamera.command.disabled"));
             }
         }
-        return output.error("freecamera.command.console"_tr());
+        return output.error(i18n.tr("freecamera.command.console"));
     });
 }
