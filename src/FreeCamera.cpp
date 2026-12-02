@@ -1,4 +1,5 @@
 #include "Global.h"
+#include <unordered_map>
 #include "Entry.h"
 #include "gmlib/mc/network/BinaryStream.h"
 #include "gmlib/mc/world/actor/Player.h"
@@ -17,6 +18,10 @@
 #include "mc/world/actor/player/SerializedSkinRef.h"
 
 std::unordered_set<uint64> FreeCamList;
+namespace FreeCamera {
+std::unordered_map<uint64, ::GameType> SavedGameModes;
+bool                                   g_enabling = false;
+}
 
 namespace FreeCamera {
 
@@ -82,8 +87,9 @@ void SendActorLinkPacket(Player* pl) {
 */
 
 void EnableFreeCamera(Player* pl) {
-    auto& cfg = Entry::getInstance().getConfig();
-    FreeCamList.insert(pl->getNetworkIdentifier().mGuid.g);
+    auto& cfg  = Entry::getInstance().getConfig();
+    auto  guid = pl->getNetworkIdentifier().mGuid.g;
+    FreeCamList.insert(guid);
     if (cfg.debug) {
         auto pos = pl->getPosition();
         pl->sendMessage(
@@ -93,7 +99,15 @@ void EnableFreeCamera(Player* pl) {
             + " rtid=" + std::to_string((unsigned long long)pl->getRuntimeID().rawID)
         );
     }
-    EnableFreeCameraPacket(pl);
+    if (cfg.useServerSpectator) {
+        // 服务端真旁观者：客户端自己就能自由飞行、区块由服务端正常加载
+        SavedGameModes[guid] = pl->getPlayerGameType();
+        g_enabling           = true;
+        ((ServerPlayer*)pl)->setPlayerGameType(GameType::Spectator);
+        g_enabling = false;
+    } else {
+        EnableFreeCameraPacket(pl);
+    }
     if (cfg.sendFakePlayerPacket) { SendFakePlayerPacket(pl); }
     // SendActorLinkPacket(pl);
 }
@@ -101,9 +115,18 @@ void EnableFreeCamera(Player* pl) {
 void DisableFreeCamera(Player* pl) {
     auto pos   = pl->getFeetPos();
     auto dimid = pl->getDimensionId();
+    auto guid  = pl->getNetworkIdentifier().mGuid.g;
     // auto links = pl->getLinks();
-    FreeCamList.erase(pl->getNetworkIdentifier().mGuid.g);
-    DisableFreeCameraPacket(pl);
+    FreeCamList.erase(guid);
+    if (Entry::getInstance().getConfig().useServerSpectator) {
+        auto it = SavedGameModes.find(guid);
+        g_enabling = true;
+        ((ServerPlayer*)pl)->setPlayerGameType(it != SavedGameModes.end() ? it->second : GameType::Survival);
+        g_enabling = false;
+        if (it != SavedGameModes.end()) { SavedGameModes.erase(it); }
+    } else {
+        DisableFreeCameraPacket(pl);
+    }
     pl->teleport(pos, dimid);
     // for (auto& link : links) {
     //     auto ride  = ll::service::getLevel()->fetchEntity(link.A);
@@ -139,7 +162,7 @@ LL_TYPE_INSTANCE_HOOK(
     ::GameType gamemode
 ) {
     origin(gamemode);
-    if (FreeCamList.contains(getNetworkIdentifier().mGuid.g)) {
+    if (!g_enabling && FreeCamList.contains(getNetworkIdentifier().mGuid.g)) {
         DisableFreeCamera(this);
     }
 }
