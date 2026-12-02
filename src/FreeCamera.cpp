@@ -1,6 +1,5 @@
 #include "Global.h"
 #include "Entry.h"
-#include <fmt/format.h>
 #include "gmlib/mc/network/BinaryStream.h"
 #include "gmlib/mc/world/actor/Player.h"
 #include "ll/api/memory/Hook.h"
@@ -87,11 +86,12 @@ void EnableFreeCamera(Player* pl) {
     FreeCamList.insert(pl->getNetworkIdentifier().mGuid.g);
     if (cfg.debug) {
         auto pos = pl->getPosition();
-        pl->sendMessage(fmt::format(
-            "§e[FC] pos=({:.1f},{:.1f},{:.1f}) dim={} gm={} health={:.0f} rtid={}",
-            pos.x, pos.y, pos.z, (int)pl->getDimensionId(), (int)pl->getPlayerGameType(), pl->getHealth(),
-            (unsigned long long)pl->getRuntimeID().rawID
-        ));
+        pl->sendMessage(
+            "§e[FC] pos=" + std::to_string((int)pos.x) + "," + std::to_string((int)pos.y) + ","
+            + std::to_string((int)pos.z) + " dim=" + std::to_string((int)pl->getDimensionId()) + " gm="
+            + std::to_string((int)pl->getPlayerGameType()) + " hp=" + std::to_string((int)pl->getHealth())
+            + " rtid=" + std::to_string((unsigned long long)pl->getRuntimeID().rawID)
+        );
     }
     EnableFreeCameraPacket(pl);
     if (cfg.sendFakePlayerPacket) { SendFakePlayerPacket(pl); }
