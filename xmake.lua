@@ -8,9 +8,9 @@ if not has_config("vs_runtime") then
 end
 
 add_requires(
-    "levilamina",
+    "levilamina 26.60.5",
     "levibuildscript",
-    "gmlib"
+    "gmlib 26.60.0"
 )
 
 target("FreeCamera")
@@ -41,6 +41,10 @@ target("FreeCamera")
         "levilamina",
         "gmlib"
     )
+    -- 26.60 的 GMLIB.dll 不再导出 i18n / GMPlayer::setClientGamemode 等 mc 层符号，
+    -- shared import lib 链接出来会在加载期报 "The specified procedure could not be found"。
+    -- 改用 SDK-static 里的完整静态库，实现直接打进本插件。
+    add_links("GMLIB-static")
     add_rules("@levibuildscript/linkrule")
     add_rules("@levibuildscript/modpacker")
     set_exceptions("none")
