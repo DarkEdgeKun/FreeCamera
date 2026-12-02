@@ -7,6 +7,7 @@
 #include "mc/network/ServerNetworkHandler.h"
 #include "mc/network/packet/AddPlayerPacket.h"
 #include "mc/network/packet/RemoveActorPacket.h"
+#include "mc/network/packet/PlayerSkinPacket.h"
 #include "mc/network/packet/UpdateAbilitiesPacket.h"
 #include "mc/server/ServerPlayer.h"
 #include "mc/world/actor/ActorDamageSource.h"
@@ -30,20 +31,17 @@ void SendFakePlayerPacket(Player* pl) {
     pkt1.mUuid      = randomUuid;
     pl->sendNetworkPacket(pkt1);
     // Update Skin
+    // 26.60 的 PlayerSkinPacketPayload 只有 mUUID / mSkin / 两个 LocalizedSkinName 四个字段，
+    // 旧代码手工写包时多写了 writeString("") x2 + writeBool(true)，客户端解析错位 → BadPacket-90 断线。
+    // 这里改用原版 PlayerSkinPacket，序列化交给 bedrock_runtime，不再手写字节。
     auto skin = pl->mSkin.get();
     if (!skin) return;
-    gmlib::GMBinaryStream bs;
-    bs.writePacketHeader(MinecraftPacketIds::PlayerSkin);
-    bs.writeUuid(randomUuid);
-    bs.writeSkin(*skin);
-    bs.writeString("");
-    bs.writeString("");
-    bs.writeBool(true);
-    bs.sendTo(
-        *(gmlib::GMPlayer*)pl,
-        NetworkPeer::Reliability::ReliableOrdered,
-        Compressibility::Compressible
-    );
+    PlayerSkinPacket pkt2;
+    pkt2.mUUID                = randomUuid;
+    pkt2.mSkin                = *skin;
+    pkt2.mLocalizedNewSkinName = "";
+    pkt2.mLocalizedOldSkinName = "";
+    pkt2.sendTo(*pl);
 }
 
 void DisableFreeCameraPacket(Player* pl) {
