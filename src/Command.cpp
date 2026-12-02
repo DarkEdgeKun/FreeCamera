@@ -10,7 +10,7 @@
 
 void RegisterCommand() {
     auto& i18n = FreeCamera::Entry::getInstance().getI18n();
-    auto& cmd = ll::command::CommandRegistrar::getInstance()
+    auto& cmd = ll::command::CommandRegistrar::getInstance(false)
                     .getOrCreateCommand("freecamera", i18n.tr("freecamera.command.desc"), CommandPermissionLevel::Any);
     ll::service::getCommandRegistry()->registerAlias("freecamera", "fc");
     cmd.overload().execute([&](CommandOrigin const& origin, CommandOutput& output) {
