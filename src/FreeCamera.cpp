@@ -9,6 +9,9 @@
 #include "mc/network/packet/RemoveActorPacket.h"
 #include "mc/network/packet/UpdateAbilitiesPacket.h"
 #include "mc/server/ServerPlayer.h"
+#include "mc/world/actor/ActorDamageSource.h"
+#include "mc/world/actor/ActorHurtResult.h"
+#include "mc/world/actor/HurtParameters.h"
 #include "mc/world/actor/player/SerializedSkinRef.h"
 
 std::unordered_set<uint64> FreeCamList;
@@ -22,7 +25,7 @@ void EnableFreeCameraPacket(Player* pl) {
 void SendFakePlayerPacket(Player* pl) {
     // Client Player
     auto pkt1 = AddPlayerPacket(AddPlayerPacketPayload(*pl));
-    pkt1.mRuntimeId = ActorRuntimeID(pkt1.mRuntimeId.rawID + 114514);
+    pkt1.mRuntimeId = ActorRuntimeID(pkt1.mRuntimeId->rawID + 114514);
     auto randomUuid = mce::UUID::random();
     pkt1.mUuid      = randomUuid;
     pl->sendNetworkPacket(pkt1);
@@ -135,7 +138,7 @@ LL_TYPE_INSTANCE_HOOK(
     PlayerHurtEvent,
     ll::memory::HookPriority::Normal,
     Player,
-    &Player::_hurt,
+    &Player::$_hurt,
     ::ActorHurtResult,
     ::ActorDamageSource const& source,
     float                      damage,
