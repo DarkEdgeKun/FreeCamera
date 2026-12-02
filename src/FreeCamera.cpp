@@ -9,7 +9,7 @@
 #include "mc/network/packet/RemoveActorPacket.h"
 #include "mc/network/packet/UpdateAbilitiesPacket.h"
 #include "mc/server/ServerPlayer.h"
-#include "mc/world/actor/player/SerializedSkin.h"
+#include "mc/world/actor/player/SerializedSkinRef.h"
 
 std::unordered_set<uint64> FreeCamList;
 
@@ -21,13 +21,14 @@ void EnableFreeCameraPacket(Player* pl) {
 
 void SendFakePlayerPacket(Player* pl) {
     // Client Player
-    auto pkt1             = AddPlayerPacket(*pl);
-    pkt1.mEntityId->rawID = pkt1.mEntityId->rawID + 114514;
-    auto randomUuid       = mce::UUID::random();
-    pkt1.mUuid            = randomUuid;
+    auto pkt1 = AddPlayerPacket(AddPlayerPacketPayload(*pl));
+    pkt1.mRuntimeId = ActorRuntimeID(pkt1.mRuntimeId.rawID + 114514);
+    auto randomUuid = mce::UUID::random();
+    pkt1.mUuid      = randomUuid;
     pl->sendNetworkPacket(pkt1);
     // Update Skin
-    auto                           skin = pl->mSkin.get();
+    auto skin = pl->mSkin.get();
+    if (!skin) return;
     gmlib::GMBinaryStream bs;
     bs.writePacketHeader(MinecraftPacketIds::PlayerSkin);
     bs.writeUuid(randomUuid);
@@ -133,20 +134,17 @@ LL_TYPE_INSTANCE_HOOK(
 LL_TYPE_INSTANCE_HOOK(
     PlayerHurtEvent,
     ll::memory::HookPriority::Normal,
-    Mob,
-    &Mob::getDamageAfterResistanceEffect,
-    float,
-    class ActorDamageSource const& a1,
-    float                          a2
+    Player,
+    &Player::_hurt,
+    ::ActorHurtResult,
+    ::ActorDamageSource const& source,
+    float                      damage,
+    ::HurtParameters const&    hurtParameters
 ) {
-    auto res = origin(a1, a2);
-    if (this->isType(ActorType::Player) && res != 0) {
-        auto pl = (Player*)this;
-        if ((pl->isSurvival() || pl->isAdventure()) && FreeCamList.contains(pl->getNetworkIdentifier().mGuid.g)) {
-            DisableFreeCamera(pl);
-        }
+    if ((this->isSurvival() || this->isAdventure()) && FreeCamList.contains(this->getNetworkIdentifier().mGuid.g)) {
+        DisableFreeCamera(this);
     }
-    return res;
+    return origin(source, damage, hurtParameters);
 }
 
 LL_TYPE_INSTANCE_HOOK(

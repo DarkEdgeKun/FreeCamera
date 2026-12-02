@@ -1,7 +1,9 @@
 name: Build
 
 on:
+  pull_request:
   push:
+    branches: [ "main", "adapt-26.60" ]
   workflow_dispatch:
 
 jobs:

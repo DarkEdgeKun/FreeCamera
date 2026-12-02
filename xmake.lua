@@ -7,10 +7,14 @@ if not has_config("vs_runtime") then
     set_runtimes("MD")
 end
 
+-- BDS 26.60 / LeviLamina 26.60.5：
+-- GMLIB 26.60 的动态库不再导出 LangI18n / GMPlayer::setClientGamemode 等符号，
+-- 动态链接会在加载期报 "The specified procedure could not be found"，
+-- 因此改用 GMLIB 的静态 SDK（target_type=static），把实现链进本 DLL。
 add_requires(
     "levilamina 26.60.5",
     "levibuildscript",
-    "gmlib 26.60.0"
+    { name = "gmlib", version = "26.60.0", configs = { target_type = "static" } }
 )
 
 target("FreeCamera")
