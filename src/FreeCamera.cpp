@@ -1,4 +1,6 @@
 #include "Global.h"
+#include "Entry.h"
+#include <fmt/format.h>
 #include "gmlib/mc/network/BinaryStream.h"
 #include "gmlib/mc/world/actor/Player.h"
 #include "ll/api/memory/Hook.h"
@@ -36,6 +38,7 @@ void SendFakePlayerPacket(Player* pl) {
     // 这里改用原版 PlayerSkinPacket，序列化交给 bedrock_runtime，不再手写字节。
     auto skin = pl->mSkin.get();
     if (!skin) return;
+    if (!Entry::getInstance().getConfig().sendSkinPacket) { return; }
     PlayerSkinPacket pkt2;
     pkt2.mUUID                = randomUuid;
     pkt2.mSkin                = *skin;
@@ -80,9 +83,18 @@ void SendActorLinkPacket(Player* pl) {
 */
 
 void EnableFreeCamera(Player* pl) {
+    auto& cfg = Entry::getInstance().getConfig();
     FreeCamList.insert(pl->getNetworkIdentifier().mGuid.g);
+    if (cfg.debug) {
+        auto pos = pl->getPosition();
+        pl->sendMessage(fmt::format(
+            "§e[FC] pos=({:.1f},{:.1f},{:.1f}) dim={} gm={} health={:.0f} rtid={}",
+            pos.x, pos.y, pos.z, (int)pl->getDimensionId(), (int)pl->getPlayerGameType(), pl->getHealth(),
+            (unsigned long long)pl->getRuntimeID().rawID
+        ));
+    }
     EnableFreeCameraPacket(pl);
-    SendFakePlayerPacket(pl);
+    if (cfg.sendFakePlayerPacket) { SendFakePlayerPacket(pl); }
     // SendActorLinkPacket(pl);
 }
 
@@ -111,7 +123,7 @@ LL_TYPE_INSTANCE_HOOK(
     NetworkIdentifier const&     id,
     PlayerAuthInputPacket const& pkt
 ) {
-    if (FreeCamList.contains(id.mGuid.g)) {
+    if (FreeCamList.contains(id.mGuid.g) && Entry::getInstance().getConfig().freezeMovement) {
         return;
     } else {
         return origin(id, pkt);
