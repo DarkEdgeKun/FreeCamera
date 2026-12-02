@@ -24,7 +24,7 @@ void EnableFreeCameraPacket(Player* pl) {
 
 void SendFakePlayerPacket(Player* pl) {
     // Client Player
-    auto pkt1 = AddPlayerPacket(AddPlayerPacketPayload(*pl));
+    AddPlayerPacket pkt1(*pl);
     pkt1.mRuntimeId = ActorRuntimeID(pkt1.mRuntimeId->rawID + 114514);
     auto randomUuid = mce::UUID::random();
     pkt1.mUuid      = randomUuid;
